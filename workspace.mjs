@@ -297,6 +297,7 @@ export function setupWorkspace(supa) {
       .join('') || empty;
     drawMetrics();
     drawDay($('dayPicker').value || currentDay);
+    window.dispatchEvent(new Event('reg-unit-data'));
   }
 
   $('workspace').addEventListener('click', event => {
@@ -345,5 +346,20 @@ export function setupWorkspace(supa) {
     drawDay(date);
     drawMetrics();
   };
+  window.regUnitWorkspace = {
+    snapshot: () => {
+      const ready = Boolean(owner && !$('workspaceContent').hidden);
+      return { ready, attempts: ready ? questions() : [], books: ready ? ofKind('book') : [] };
+    },
+    savePractice: async (key, data) => {
+      if (!owner || $('workspaceContent').hidden) throw Error('클라우드 기록을 먼저 불러오세요.');
+      if (!key || !data.practice_id || !['A','B','C','D'].includes(data.selected) ||
+          !['A','B','C','D'].includes(data.correct)) throw Error('유효하지 않은 풀이 기록입니다.');
+      await store('attempt', 'practice-' + key, {
+        ...data, date: dateLabel(new Date()), created: new Date().toISOString()
+      }, true);
+    }
+  };
   return { connect, draw };
 }
+
